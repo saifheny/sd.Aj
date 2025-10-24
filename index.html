@@ -4,32 +4,29 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>موقع اجتماعي سحابي (Firebase)</title>
-<!-- Google Fonts -->
+
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet" />
-<!-- FontAwesome CDN -->
+
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 <style>
   :root {
     --background-color: #000000; --primary-accent: #0f62fe; --primary-accent-dark: #093bb1;
     --glass-bg-light: rgba(255, 255, 255, 0.07); --text-color-primary: #eee; --text-color-secondary: #a0c4ff;
-    --border-radius-main: 1.5rem; --border-radius-small: 1rem;
+    --border-radius-main: 1.5rem; --border-radius-small: 1rem; --skeleton-bg: #222;
   }
   body { margin: 0; padding: 0; background: var(--background-color); font-family: 'Cairo', sans-serif; color: var(--text-color-primary); }
-  .loader { position: fixed; inset: 0; display: flex; justify-content: center; align-items: center; background: #000; z-index: 10000; }
-  .spinner { width: 56px; height: 56px; border-radius: 50%; border: 5px solid #333; border-top-color: var(--primary-accent); animation: spin 1s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  #login-screen { flex: 1; display: flex; justify-content: center; align-items: center; gap: 1rem; flex-direction: column; padding: 1rem; min-height: 100vh; }
+  #login-screen { display: none; flex: 1; justify-content: center; align-items: center; gap: 1rem; flex-direction: column; padding: 1rem; min-height: 100vh; }
   #login-screen h2 { color: var(--text-color-secondary); text-align: center; }
   #login-screen input { border: none; border-radius: var(--border-radius-main); padding: 0.7rem 1rem; font-size: 1.3rem; outline: none; background: #222; color: #fff; text-align: center; width: 90%; max-width: 350px; }
   #login-screen button { background: var(--primary-accent); border: none; border-radius: 1.5rem; padding: 0.7rem 2.5rem; color: #fff; font-weight: bold; transition: background-color 0.3s ease; cursor: pointer;}
   #login-screen button:hover:not(:disabled) { background: var(--primary-accent-dark); }
   #login-screen button:disabled { background: #07378a; cursor: not-allowed; }
-  #app { display: flex; flex-direction: column; width: 100%; max-width: 900px; min-height: 100vh; margin: 0 auto; padding: 1rem 1rem 5rem; box-sizing: border-box; }
+  #app { display: none; flex-direction: column; width: 100%; max-width: 900px; min-height: 100vh; margin: 0 auto; padding: 1rem 1rem 5rem; box-sizing: border-box; }
   header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; }
   #user-icon { width: 44px; height: 44px; border-radius: 50%; background-color: #444; font-weight: 700; font-size: 1.3rem; color: var(--primary-accent); display: flex; justify-content: center; align-items: center; user-select: none; flex-shrink: 0; }
   header h1 { margin: 0; padding: 0.3rem 1.2rem; border-radius: var(--border-radius-main); background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); color: var(--primary-accent); font-weight: 800; font-size: 1.5rem; user-select: none; }
   #posts { display: flex; flex-direction: column; gap: 1.5rem; }
-  .post { background: var(--glass-bg-light); border-radius: var(--border-radius-main); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); padding: 1rem 1.2rem 1.5rem; animation: slideDownFade 0.6s ease forwards; }
+  .post { background: var(--glass-bg-light); border-radius: var(--border-radius-main); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); padding: 1rem 1.2rem 1.5rem; animation: slideDownFade 0.5s ease-out forwards; opacity: 0; }
   @keyframes slideDownFade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
   .post-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.8rem; }
   .post-header .avatar { width: 38px; height: 38px; background-color: var(--primary-accent); border-radius: 50%; color: #000; font-weight: 800; display: flex; justify-content: center; align-items: center; user-select: none; }
@@ -58,78 +55,57 @@
   .gallery-item img { max-width: 100%; border-radius: var(--border-radius-small); box-shadow: 0 5px 20px rgba(0,0,0,0.5); }
   .download-btn { position: absolute; bottom: 1rem; left: 1rem; background: rgba(0,0,0,0.6); color: white; border: none; border-radius: 50%; width: 40px; height: 40px; display: flex; justify-content: center; align-items: center; font-size: 1.2rem; text-decoration: none; transition: background 0.3s; }
   .download-btn:hover { background: var(--primary-accent); }
+  #load-more-container { text-align: center; margin-top: 1.5rem; }
+  #load-more-btn { background: var(--primary-accent); border: none; border-radius: 1.5rem; padding: 0.7rem 2.5rem; color: #fff; font-weight: bold; transition: background-color 0.3s ease; cursor: pointer; display: none; }
+  #load-more-btn:hover:not(:disabled) { background: var(--primary-accent-dark); }
+  #load-more-btn:disabled { background: #07378a; cursor: not-allowed; }
 
-  /* --- قسم التجاوب مع الشاشات --- */
+ 
+  .skeleton-post { background: var(--glass-bg-light); border-radius: var(--border-radius-main); padding: 1rem 1.2rem 1.5rem; }
+  .skeleton { background-color: var(--skeleton-bg); border-radius: 0.5rem; animation: shimmer 1.5s infinite linear; }
+  @keyframes shimmer { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
+  .skeleton-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.8rem; }
+  .skeleton-avatar { width: 38px; height: 38px; border-radius: 50%; }
+  .skeleton-username { width: 100px; height: 20px; }
+  .skeleton-title { width: 80%; height: 40px; border-radius: var(--border-radius-main); margin-bottom: 1rem; }
+  .skeleton-images { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .skeleton-img { width: 100%; height: 140px; border-radius: var(--border-radius-small); }
+
+
   @media (max-width: 600px) {
-    #app {
-      padding: 0.5rem 0.5rem 5rem;
-    }
-    header h1 {
-      font-size: 1.3rem;
-      padding: 0.3rem 1rem;
-    }
-    .post {
-      padding: 0.8rem 1rem 1.2rem;
-    }
-    .post-title {
-      font-size: 1.05rem;
-    }
-    .post-images img {
-      height: 130px;
-    }
-    #modal {
-      padding: 1.2rem 1.5rem;
-      width: 95%;
-    }
-    #modal h2 {
-      font-size: 1.2rem;
-    }
-    #add-post-btn {
-      width: 58px;
-      height: 58px;
-      font-size: 2.5rem;
-      bottom: 1rem;
-      right: 1rem;
-    }
-    #add-post-btn .folder-icon {
-      font-size: 1.8rem;
-      transform: translate(10px, 9px);
-    }
-    #close-gallery-btn {
-      top: 0.5rem;
-      left: 1rem;
-      font-size: 2rem;
-      background: rgba(0,0,0,0.4);
-      border-radius: 50%;
-      width: 40px;
-      height: 40px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
+    #app { padding: 0.5rem 0.5rem 5rem; }
+    header h1 { font-size: 1.3rem; padding: 0.3rem 1rem; }
+    .post, .skeleton-post { padding: 0.8rem 1rem 1.2rem; }
+    .post-title { font-size: 1.05rem; }
+    .post-images img, .skeleton-img { height: 130px; }
+    #modal { padding: 1.2rem 1.5rem; width: 95%; }
+    #modal h2 { font-size: 1.2rem; }
+    #add-post-btn { width: 58px; height: 58px; font-size: 2.5rem; bottom: 1rem; right: 1rem; }
+    #add-post-btn .folder-icon { font-size: 1.8rem; transform: translate(10px, 9px); }
+    #close-gallery-btn { top: 0.5rem; left: 1rem; font-size: 2rem; background: rgba(0,0,0,0.4); border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
   }
 </style>
 </head>
 <body>
 
-<!-- شاشة التحميل الأولية -->
-<div class="loader" id="initial-loader"> <div class="spinner"></div> </div>
 
-<!-- شاشة تسجيل الاسم -->
-<div id="login-screen" style="display:none;">
+<div id="login-screen">
   <h2>مرحباً! أنشئ حسابك بكتابة اسمك</h2>
   <input type="text" id="username-input" placeholder="اسمك هنا" maxlength="30" autocomplete="off"/>
   <button id="login-btn" disabled>إنشاء حساب</button>
 </div>
 
-<!-- التطبيق الرئيسي -->
-<div id="app" style="display:none;">
+
+<div id="app">
   <header> <div id="user-icon"></div> <h1>المنشورات</h1> </header>
   <section id="posts"></section>
+  <div id="load-more-container">
+    <button id="load-more-btn">تحميل المزيد</button>
+  </div>
   <button id="add-post-btn" aria-label="إضافة منشور جديد"> <i class="fa-regular fa-folder folder-icon"></i> <i class="fa-solid fa-plus"></i> </button>
 </div>
 
-<!-- نافذة إنشاء منشور -->
+
 <div id="modal-overlay">
   <div id="modal">
     <h2 id="modal-title">إنشاء منشور جديد</h2>
@@ -141,19 +117,18 @@
   </div>
 </div>
 
-<!-- معرض الصور -->
+
 <div id="gallery-viewer-overlay">
   <button id="close-gallery-btn">×</button>
   <div id="gallery-container"></div>
 </div>
 
-<!-- Firebase SDKs -->
-<!-- استخدم هذه النسخة (compat) لتسهيل التعامل مع قاعدة البيانات -->
+
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 
 <script>
-  // الصق إعدادات Firebase الخاصة بك هنا
+
   const firebaseConfig = {
     apiKey: "AIzaSyAjE-2q6PONBkCin9ZN22gDp9Q8pAH9ZW8",
     authDomain: "story-97cf7.firebaseapp.com",
@@ -165,23 +140,27 @@
     measurementId: "G-9DPPWX7CF0"
   };
 
-  // تهيئة Firebase
+
   firebase.initializeApp(firebaseConfig);
   const database = firebase.database();
 
   document.addEventListener('DOMContentLoaded', () => {
-    // --- متغيرات وحالة التطبيق ---
+    
     const USER_ID_KEY = 'firebase_user_id';
+    const POSTS_PER_PAGE = 5;
     let currentUser = null;
-
-    // --- عناصر الواجهة ---
-    const loader = document.getElementById('initial-loader');
+    let lastLoadedPostTimestamp = null;
+    let allPostsLoaded = false;
+    let isLoading = false;
+    
+   
     const loginScreen = document.getElementById('login-screen');
     const app = document.getElementById('app');
     const usernameInput = document.getElementById('username-input');
     const loginBtn = document.getElementById('login-btn');
     const userIcon = document.getElementById('user-icon');
     const postsContainer = document.getElementById('posts');
+    const loadMoreBtn = document.getElementById('load-more-btn');
     const addPostBtn = document.getElementById('add-post-btn');
     const modalOverlay = document.getElementById('modal-overlay');
     const postTitleInput = document.getElementById('post-title-input');
@@ -192,39 +171,32 @@
     const galleryContainer = document.getElementById('gallery-container');
     const closeGalleryBtn = document.getElementById('close-gallery-btn');
 
-    // --- وظائف التطبيق الرئيسية ---
-    
-    // 1. بدء تشغيل التطبيق والتحقق من المستخدم
+   
     function init() {
       const userId = localStorage.getItem(USER_ID_KEY);
       if (userId) {
-        // مستخدم موجود، احصل على بياناته من Firebase
         database.ref('users/' + userId).once('value').then(snapshot => {
           if (snapshot.exists()) {
             currentUser = { id: userId, ...snapshot.val() };
             showApp();
-            listenForPosts();
+            loadPosts(true);
           } else {
-            // ID موجود في التخزين ولكن المستخدم محذوف من القاعدة
             localStorage.removeItem(USER_ID_KEY);
             showLogin();
           }
         });
       } else {
-        // لا يوجد مستخدم، اظهر شاشة التسجيل
         showLogin();
       }
     }
 
-    // 2. عرض الشاشات وإخفاء شاشة التحميل
+    
     function showLogin() {
-      loader.style.display = 'none';
       loginScreen.style.display = 'flex';
       app.style.display = 'none';
     }
 
     function showApp() {
-      loader.style.display = 'none';
       loginScreen.style.display = 'none';
       app.style.display = 'flex';
       updateUserIcon(currentUser.username);
@@ -232,7 +204,7 @@
     
     function updateUserIcon(name) { userIcon.textContent = name.trim()[0].toUpperCase(); }
 
-    // 3. إنشاء حساب مستخدم جديد
+   
     function createAccount() {
       const username = usernameInput.value.trim();
       if (username.length === 0) return;
@@ -246,7 +218,7 @@
           localStorage.setItem(USER_ID_KEY, newUserId);
           currentUser = { id: newUserId, username: username };
           showApp();
-          listenForPosts();
+          loadPosts(true);
         })
         .catch(error => {
           console.error("Error creating account:", error);
@@ -256,68 +228,130 @@
         });
     }
 
-    // 4. الاستماع للمنشورات بشكل حي (Real-time)
-    function listenForPosts() {
-      const postsRef = database.ref('posts').orderByChild('timestamp');
-      postsRef.on('value', (snapshot) => {
-        const posts = [];
-        snapshot.forEach(childSnapshot => {
-          posts.push({
-            id: childSnapshot.key,
-            ...childSnapshot.val()
-          });
+    
+    function loadPosts(isInitial = false) {
+        if (allPostsLoaded || isLoading) return;
+        isLoading = true;
+        loadMoreBtn.disabled = true;
+        
+        if (isInitial) {
+          postsContainer.innerHTML = ''; 
+        }
+        showSkeletons(isInitial ? POSTS_PER_PAGE : 2); 
+
+        let postsRef = database.ref('posts').orderByChild('timestamp');
+
+        if (!isInitial && lastLoadedPostTimestamp) {
+            postsRef = postsRef.endAt(lastLoadedPostTimestamp - 1).limitToLast(POSTS_PER_PAGE);
+        } else {
+            postsRef = postsRef.limitToLast(POSTS_PER_PAGE);
+        }
+
+        postsRef.once('value', (snapshot) => {
+            const posts = [];
+            snapshot.forEach(childSnapshot => {
+                posts.push({
+                    id: childSnapshot.key,
+                    ...childSnapshot.val()
+                });
+            });
+
+            removeSkeletons();
+
+            if (posts.length === 0) {
+              allPostsLoaded = true;
+              loadMoreBtn.style.display = 'none';
+              if (isInitial) {
+                 postsContainer.innerHTML = `<p style="text-align:center;color:#555;">لا توجد منشورات حتى الآن.</p>`;
+              }
+              isLoading = false;
+              return;
+            }
+            
+            posts.reverse();
+            lastLoadedPostTimestamp = posts[posts.length - 1].timestamp;
+
+            if (posts.length < POSTS_PER_PAGE) {
+                allPostsLoaded = true;
+                loadMoreBtn.style.display = 'none';
+            } else {
+                loadMoreBtn.style.display = 'block';
+                loadMoreBtn.disabled = false;
+            }
+            renderPosts(posts);
+            isLoading = false;
         });
-        renderPosts(posts.reverse()); // عكس المصفوفة لعرض الأحدث أولاً
-      });
     }
 
-    // 5. عرض المنشورات
+   
     function renderPosts(posts) {
-      postsContainer.innerHTML = '';
-      if (posts.length === 0) {
-        postsContainer.innerHTML = `<p style="text-align:center;color:#555;">لا توجد منشورات حتى الآن.</p>`;
-        return;
-      }
-      posts.forEach(post => {
-        const postEl = document.createElement('article');
-        postEl.className = 'post';
-        postEl.innerHTML = `
-          <div class="post-header">
-            <div class="avatar">${post.username.trim()[0].toUpperCase()}</div>
-            <div class="username">${escapeHTML(post.username)}</div>
-          </div>
-          <div class="post-title">${escapeHTML(post.title)}</div>`;
+        posts.forEach((post, index) => {
+           
+            setTimeout(() => {
+                const postEl = document.createElement('article');
+                postEl.className = 'post';
+                postEl.innerHTML = `
+                  <div class="post-header">
+                    <div class="avatar">${post.username.trim()[0].toUpperCase()}</div>
+                    <div class="username">${escapeHTML(post.username)}</div>
+                  </div>
+                  <div class="post-title">${escapeHTML(post.title)}</div>`;
 
-        if (post.images && post.images.length > 0) {
-          const imagesEl = document.createElement('div');
-          imagesEl.className = 'post-images';
-          const imagesToShow = post.images.slice(0, 4);
+                if (post.images && post.images.length > 0) {
+                  const imagesEl = document.createElement('div');
+                  imagesEl.className = 'post-images';
+                  const imagesToShow = post.images.slice(0, 4);
 
-          imagesToShow.forEach((imgStr, idx) => {
-            const wrapper = document.createElement('div');
-            wrapper.className = "img-wrapper";
-            const imgEl = document.createElement('img');
-            imgEl.src = imgStr; // Base64 string directly as source
-            imgEl.alt = `صورة ${idx + 1}`;
-            imgEl.loading = 'lazy';
-            wrapper.appendChild(imgEl);
+                  imagesToShow.forEach((imgStr, idx) => {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = "img-wrapper";
+                    const imgEl = document.createElement('img');
+                    imgEl.src = imgStr;
+                    imgEl.alt = `صورة ${idx + 1}`;
+                    imgEl.loading = 'lazy';
+                    wrapper.appendChild(imgEl);
 
-            if (idx === 3 && post.images.length > 4) {
-              const moreOverlay = document.createElement('div');
-              moreOverlay.className = 'more-overlay';
-              moreOverlay.textContent = `+${post.images.length - 4}`;
-              wrapper.appendChild(moreOverlay);
-            }
-            wrapper.addEventListener('click', () => openGalleryViewer(post.images, post.id));
-            imagesEl.appendChild(wrapper);
-          });
-          postEl.appendChild(imagesEl);
-        }
-        postsContainer.appendChild(postEl);
-      });
+                    if (idx === 3 && post.images.length > 4) {
+                      const moreOverlay = document.createElement('div');
+                      moreOverlay.className = 'more-overlay';
+                      moreOverlay.textContent = `+${post.images.length - 4}`;
+                      wrapper.appendChild(moreOverlay);
+                    }
+                    wrapper.addEventListener('click', () => openGalleryViewer(post.images, post.id));
+                    imagesEl.appendChild(wrapper);
+                  });
+                  postEl.appendChild(imagesEl);
+                }
+                postsContainer.appendChild(postEl);
+            }, index * 100);
+        });
     }
     
-    // 6. نشر منشور جديد
+  
+    function showSkeletons(count) {
+        for (let i = 0; i < count; i++) {
+            const skeletonEl = document.createElement('div');
+            skeletonEl.className = 'skeleton-post';
+            skeletonEl.innerHTML = `
+                <div class="skeleton-header">
+                    <div class="skeleton skeleton-avatar"></div>
+                    <div class="skeleton skeleton-username"></div>
+                </div>
+                <div class="skeleton skeleton-title"></div>
+                <div class="skeleton-images">
+                    <div class="skeleton skeleton-img"></div>
+                    <div class="skeleton skeleton-img"></div>
+                </div>`;
+            postsContainer.appendChild(skeletonEl);
+        }
+    }
+
+    function removeSkeletons() {
+        const skeletons = postsContainer.querySelectorAll('.skeleton-post');
+        skeletons.forEach(s => s.remove());
+    }
+
+ 
     function publishPost() {
       const title = postTitleInput.value.trim();
       if (publishBtn.disabled || !title || selectedImagesBase64.length === 0) return;
@@ -336,6 +370,9 @@
       database.ref('posts').push(newPost)
         .then(() => {
           closeModal();
+          allPostsLoaded = false;
+          lastLoadedPostTimestamp = null;
+          loadPosts(true);
         })
         .catch(error => {
           console.error("Error publishing post:", error);
@@ -347,7 +384,7 @@
         });
     }
     
-    // --- وظائف النوافذ المنبثقة والمعرض ---
+ 
     function openModal() {
       postTitleInput.value = ''; imagesInput.value = ''; imagesPreview.innerHTML = '';
       selectedImagesBase64 = []; publishBtn.disabled = true;
@@ -376,7 +413,6 @@
     }
     function closeGalleryViewer() { galleryViewerOverlay.style.display = 'none'; }
     
-    // --- التعامل مع الصور ---
     let selectedImagesBase64 = [];
     imagesInput.addEventListener('change', () => {
       const files = Array.from(imagesInput.files);
@@ -412,10 +448,11 @@
       const p = document.createElement('p'); p.textContent = str; return p.innerHTML;
     }
     
-    // --- ربط الأحداث ---
+   
     usernameInput.addEventListener('input', () => { loginBtn.disabled = usernameInput.value.trim().length === 0; });
     loginBtn.addEventListener('click', createAccount);
     addPostBtn.addEventListener('click', openModal);
+    loadMoreBtn.addEventListener('click', () => loadPosts(false));
     modalOverlay.addEventListener('click', e => (e.target === modalOverlay) && closeModal());
     galleryViewerOverlay.addEventListener('click', e => (e.target === galleryViewerOverlay) && closeGalleryViewer());
     closeGalleryBtn.addEventListener('click', closeGalleryViewer);
@@ -428,7 +465,7 @@
     postTitleInput.addEventListener('input', checkPublishEnable);
     publishBtn.addEventListener('click', publishPost);
 
-    // --- بدء التطبيق ---
+  
     init();
   });
 </script>
