@@ -1527,7 +1527,7 @@
             const reviewContainer=studentPortal.querySelector('#review-container'), updateNameInput = studentPortal.querySelector('#student-update-name'), updatePasswordInput = studentPortal.querySelector('#student-update-password'), updateBtn = studentPortal.querySelector('#student-update-btn');
             const refreshBtn = studentPortal.querySelector('#refresh-tests-btn');
             const backToDashboardBtn = studentPortal.querySelector('#back-to-dashboard-btn');
-            const backFromReviewBtn = studentPortal.querySelector('#back-to-dashboard-from-review-btn');
+            const backFromReviewBtn = document.getElementById('back-to-dashboard-from-review-btn');
             const assessmentsContainer = document.getElementById('assessments-container');
             
             const studentTopNav = studentPortal.querySelector('#student-top-nav');
@@ -1538,17 +1538,14 @@
             const handleExitTestSession = () => {
                 sessionStorage.removeItem('lastSubmittedTest');
                 if (isDeepLinkSession) {
-                    localStorage.removeItem('loggedInStudent');
-                    sessionStorage.clear();
-                    window.location.href = window.location.pathname;
-                } else {
-                    showSection(dashboard);
-                    loadDashboard();
+                    isDeepLinkSession = false; 
+                    history.pushState("", document.title, window.location.pathname + window.location.search);
                 }
+                showSection(dashboard);
+                loadDashboard();
             };
             
             async function startDeepLinkTest() {
-                isDeepLinkSession = true;
                 const dataJSON = sessionStorage.getItem('deepLinkTest');
                 if (!dataJSON) return;
                 
@@ -1613,6 +1610,7 @@
 
             if (loggedInUser) {
                 currentStudent = loggedInUser;
+                isDeepLinkSession = !!deepLinkData; 
                 const lastSubmittedJSON = sessionStorage.getItem('lastSubmittedTest');
                 const savedExamStateJSON = sessionStorage.getItem('activeExamState');
                 if (lastSubmittedJSON) {
@@ -1973,7 +1971,7 @@
                 if(isRegister){ if(snap.exists()) { showCustomAlert('خطأ','اسم المستخدم موجود.'); return; } await set(userRef,{password:pass}); currentStudent = name; } 
                 else { if(!snap.exists()||snap.val().password!==pass) { showCustomAlert('خطأ','بيانات الدخول غير صحيحة.'); return; } currentStudent=name; }
                 localStorage.setItem('loggedInStudent',currentStudent);
-                if(sessionStorage.getItem('deepLinkTest')){await startDeepLinkTest()}else{showSection(dashboard);loadDashboard()}
+                if(isDeepLinkSession){await startDeepLinkTest()}else{showSection(dashboard);loadDashboard()}
             }
             
             async function loadAssessments() {
